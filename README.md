@@ -51,6 +51,23 @@ Dockerfile, railway.json          container and Railway configuration
 All generated folders (`eda_output/`, `preprocessing_output/`, `model_output/`,
 `.deploy/`, `app/model/`) are gitignored because they are derived from the borrower data.
 
+## Claude Code commands and agents
+
+| command | what it does |
+|---|---|
+| `/loan-project-changes <change>` | pulls main, creates a branch, makes and tests the change, commits it |
+| `/ship-project-changes` | pushes the branch, opens and merges a PR, deletes the branch, pulls main |
+| `/model-test-case [area]` | test-writer writes tests, then test-reviewer reviews them |
+| `/loan-review [scope]` | code quality and security reviewers, run in parallel |
+
+The agents are in `.claude/agents/`. `/ship-project-changes` needs the GitHub MCP
+server (or, as a fallback, the GitHub CLI, `gh`, logged in):
+
+```bash
+claude mcp add --transport http github https://api.githubcopilot.com/mcp/ \
+  -H "Authorization: Bearer <fine-grained token: Contents + Pull requests read/write>"
+```
+
 ## Setup
 
 Python 3.9 (the pinned versions and the saved model depend on it).
