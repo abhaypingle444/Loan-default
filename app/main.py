@@ -8,6 +8,7 @@ file named by MODEL_PATH, and serves:
   POST /api/predict         one applicant
   POST /api/predict/batch   up to 1000 applicants
 """
+
 import os
 from pathlib import Path
 from typing import List
@@ -21,12 +22,21 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
 ROOT = Path(__file__).resolve().parent
-MODEL_PATH = Path(os.environ.get("MODEL_PATH") or next(
-    (p for p in (ROOT / "model" / "model.joblib", ROOT.parent / "model_output" / "model.joblib")
-     if p.is_file()), ROOT / "model" / "model.joblib"))
+MODEL_PATH = Path(
+    os.environ.get("MODEL_PATH")
+    or next(
+        (p for p in (ROOT / "model" / "model.joblib", ROOT.parent / "model_output" / "model.joblib") if p.is_file()),
+        ROOT / "model" / "model.joblib",
+    )
+)
 
-EDUCATION = {1: "Did not complete high school", 2: "High school", 3: "Some college",
-             4: "College degree", 5: "Postgraduate"}
+EDUCATION = {
+    1: "Did not complete high school",
+    2: "High school",
+    3: "Some college",
+    4: "College degree",
+    5: "Postgraduate",
+}
 
 
 class Applicant(BaseModel):
@@ -47,9 +57,20 @@ class Applicant(BaseModel):
             raise ValueError("address cannot be more years than age")
         return self
 
-    model_config = {"json_schema_extra": {"example": {
-        "age": 41, "ed": 3, "employ": 17, "address": 12, "income": 176,
-        "debtinc": 9.3, "creddebt": 11.36, "othdebt": 5.01}}}
+    model_config = {
+        "json_schema_extra": {
+            "example": {
+                "age": 41,
+                "ed": 3,
+                "employ": 17,
+                "address": 12,
+                "income": 176,
+                "debtinc": 9.3,
+                "creddebt": 11.36,
+                "othdebt": 5.01,
+            }
+        }
+    }
 
 
 class Prediction(BaseModel):
@@ -72,11 +93,18 @@ def load_model():
 
 bundle = load_model()
 
-app = FastAPI(title="Loan Default Risk API", version="1.0.0",
-              description="Estimates the probability that a loan applicant defaults. "
-                          "For demonstration only, not for individual credit decisions.")
-app.add_middleware(CORSMiddleware, allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
-                   allow_methods=["GET", "POST"], allow_headers=["*"])
+app = FastAPI(
+    title="Loan Default Risk API",
+    version="1.0.0",
+    description="Estimates the probability that a loan applicant defaults. "
+    "For demonstration only, not for individual credit decisions.",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
+    allow_methods=["GET", "POST"],
+    allow_headers=["*"],
+)
 
 
 def require_model():
@@ -90,9 +118,15 @@ def score(rows: List[Applicant]) -> List[Prediction]:
     frame = pd.DataFrame([r.model_dump() for r in rows])[b["features"]]
     probs = b["model"].predict_proba(frame)[:, 1]
     t = float(b["threshold"])
-    return [Prediction(probability=round(float(p), 4), threshold=round(t, 4), high_risk=bool(p >= t),
-                       label="High risk of default" if p >= t else "Low risk of default")
-            for p in probs]
+    return [
+        Prediction(
+            probability=round(float(p), 4),
+            threshold=round(t, 4),
+            high_risk=bool(p >= t),
+            label="High risk of default" if p >= t else "Low risk of default",
+        )
+        for p in probs
+    ]
 
 
 @app.get("/health")
@@ -105,8 +139,7 @@ def model_info():
     b = require_model()
     model = b["model"]
     name = type(model.steps[-1][1]).__name__ if hasattr(model, "steps") else type(model).__name__
-    return {"model": name, "threshold": float(b["threshold"]), "features": b["features"],
-            "education_levels": EDUCATION}
+    return {"model": name, "threshold": float(b["threshold"]), "features": b["features"], "education_levels": EDUCATION}
 
 
 @app.post("/api/predict", response_model=Prediction)

@@ -6,6 +6,7 @@ stage writes, then emits JSON so the summary is shown to the user
 (systemMessage) and given to Claude as context (additionalContext).
 Standard library only, so it runs with any python3.
 """
+
 import json
 import os
 import re
@@ -103,8 +104,12 @@ def model_facts(md):
     return facts
 
 
-EXTRACT = {"EDA": eda_facts, "Preprocessing": preprocessing_facts,
-           "Feature engineering": feature_facts, "Model comparison": model_facts}
+EXTRACT = {
+    "EDA": eda_facts,
+    "Preprocessing": preprocessing_facts,
+    "Feature engineering": feature_facts,
+    "Model comparison": model_facts,
+}
 
 
 def build():
@@ -170,10 +175,14 @@ def main():
         summary = build()
     except Exception as e:  # never block session start
         summary = f"Project summary failed: {e}"
-    print(json.dumps({
-        "systemMessage": summary,
-        "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": summary},
-    }))
+    print(
+        json.dumps(
+            {
+                "systemMessage": summary,
+                "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": summary},
+            }
+        )
+    )
 
 
 if __name__ == "__main__":
