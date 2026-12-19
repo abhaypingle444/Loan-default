@@ -1,0 +1,10 @@
+# Coding style for the project. Used by .claude/hooks/lint_python.py and `ruff check .`
+line-length = 120
+target-version = "py39"
+
+[lint]
+select = ["E", "F", "W", "I", "B"]
+ignore = [
+    "E402",  # scripts add the pre-processing folder to sys.path before importing from it
+    "E731",  # short named lambdas are used in the pipeline scripts
+]

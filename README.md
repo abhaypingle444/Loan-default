@@ -38,7 +38,9 @@ bankloans.csv                     raw data (gitignored)
     feature-engineering/          tests candidate features -> preprocessing_output/feature_report.md
     model-comparison/             nested CV, model choice   -> model_output/
   hooks/project_summary.py        prints project status at session start
-  settings.json                   registers that hook
+  hooks/protect_dataset.py        blocks Claude from deleting or changing the dataset
+  hooks/lint_python.py            lints Python files after Claude edits them
+  settings.json                   registers the hooks
 app/
   main.py                         FastAPI service
   static/index.html               web form (served by the API)
@@ -75,6 +77,7 @@ Python 3.9 (the pinned versions and the saved model depend on it).
 ```bash
 python3.9 -m venv .venv
 .venv/bin/pip install -r requirements.txt
+.venv/bin/pip install -r requirements-dev.txt   # adds ruff, used by the lint hook
 ```
 
 ## Pipeline
