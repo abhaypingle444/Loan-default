@@ -11,3 +11,8 @@ preprocessing_output/
 # local
 .DS_Store
 .claude/settings.local.json
+model_output/
+
+# deploy staging folder and model copy (contain the trained model)
+.deploy/
+app/model/

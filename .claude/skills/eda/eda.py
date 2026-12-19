@@ -134,7 +134,7 @@ ax = sns.countplot(data=df, x="ed", color="#4c72b0")
 ax.bar_label(ax.containers[0])
 ax.set_title("Education level (unique records)")
 save("04_categorical_distributions.png")
-grid(NUMERIC, lambda ax, c: sns.boxplot(y=df[c], ax=ax), "05_boxplots.png")
+grid(NUMERIC, lambda ax, c: sns.boxplot(data=lab, x=TARGET, y=c, ax=ax), "05_boxplots.png")
 
 # ---------- bivariate (labeled only) ----------
 rows = []
@@ -174,27 +174,15 @@ for c in NUMERIC:
     binned[c] = t
 
 
-def compare(ax, c):
-    sns.violinplot(data=lab, x=TARGET, y=c, cut=0, ax=ax)
-
-
 def bins_plot(ax, c):
-    ax.bar(binned[c].index, binned[c]["default %"], color="#c44e52")
+    t = ed_rate if c == "ed" else binned[c]
+    ax.bar(t.index.astype(str), t["default %"], color="#c44e52")
     ax.axhline(rate, ls="--", color="black", lw=1)
     ax.tick_params(axis="x", rotation=45, labelsize=7)
     ax.set_ylabel("default %")
 
 
-grid(NUMERIC, compare, "06_default_comparison.png")
-grid(NUMERIC, lambda ax, c: sns.boxplot(data=lab, x=TARGET, y=c, ax=ax), "06b_boxplots_by_default.png")
-grid(NUMERIC, lambda ax, c: sns.kdeplot(data=lab, x=c, hue=TARGET, common_norm=False, cut=0, ax=ax),
-     "06c_distributions_by_default.png")
-grid(NUMERIC, bins_plot, "06d_default_rate_by_bin.png")
-fig, axes = plt.subplots(1, 2, figsize=(11, 4))
-ct.plot.bar(stacked=True, ax=axes[0], title="Records by education and default")
-ed_rate["default %"].plot.bar(ax=axes[1], color="#c44e52", title="Default % by education")
-axes[1].axhline(rate, ls="--", color="black", lw=1)
-save("06e_education_vs_default.png")
+grid(NUMERIC + CATEGORICAL, bins_plot, "06_default_comparison.png", ncols=4)
 
 # ---------- multivariate ----------
 corr_cols = NUMERIC + CATEGORICAL
@@ -220,10 +208,6 @@ fig, axes = plt.subplots(2, 3, figsize=(15, 8))
 for ax, (a, b) in zip(axes.flat, scatter):
     sns.scatterplot(data=lab, x=a, y=b, hue=TARGET, s=14, alpha=0.6, ax=ax)
 save("08_scatterplots.png")
-sns.pairplot(lab[["employ", "income", "debtinc", "creddebt", TARGET]], hue=TARGET,
-             corner=True, plot_kws={"s": 12, "alpha": 0.5})
-save("08b_pairplot.png")
-
 # ---------- outliers ----------
 low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr
 mask = (d < low) | (d > high)
@@ -311,7 +295,7 @@ Education level (`ed`, {df.ed.nunique()} categories):
 
 Rare categories (under 5%): {rare or "none"}.
 """,
-     f"""## 7. Bivariate Analysis (`06_default_comparison.png` to `06e_education_vs_default.png`)
+     f"""## 7. Bivariate Analysis (`05_boxplots.png`, `06_default_comparison.png`)
 
 {table(tests.set_index("feature"), 3)}
 
@@ -329,7 +313,7 @@ Smallest expected cell count: {expected.min():.2f}{" (below 5, so the test is un
 """,
      "\n\n".join(table(t, 1) for t in binned.values()),
      f"""
-## 8. Multivariate Analysis (`08_scatterplots.png`, `08b_pairplot.png`)
+## 8. Multivariate Analysis (`08_scatterplots.png`)
 
 {table(pairs.head(10), 2, index=False)}
 
@@ -361,7 +345,7 @@ Nothing was deleted, capped or transformed.
 - **Size:** {len(lab)} labeled records with {len(yes)} defaults. This is small, so use stratified repeated
   cross-validation and report the spread of scores.
 - **Redundancy:** `debtinc` is derived from income and the two debts ({checks[list(checks)[-1]]} records differ by more than 0.5 points).
-- **Skew:** consider log1p for {", ".join(skewed) or "none"}, inside the training pipeline.
+- **Skew:** {", ".join(skewed) or "none"}. Test any transform with cross-validation before adopting it.
 - **Scaling:** needed for logistic regression, SVM and k-NN, not for tree models.
 - **Encoding:** `ed` can stay ordinal or be one-hot encoded; merge rare levels if needed.
 - **Missing values:** no imputation needed for features{"" if df[cols].isna().sum().sum() == 0 else " except those listed in section 2"}.
@@ -381,10 +365,21 @@ A small KS p-value means the unlabeled records differ from the training data.
 
 1. Confirm units, the meaning of each category and target value, and when features were recorded.
 2. Deduplicate, then split labeled data with stratification.
-3. Put transforms and scaling in a scikit-learn pipeline.
+3. Put scaling and encoding in a scikit-learn pipeline.
 4. Start with logistic regression, then compare a tree-based model.
 5. Evaluate ROC-AUC, PR-AUC, recall, precision and calibration; choose the threshold from business costs.
 6. Run fairness diagnostics before any real-world use.
 """]
 (out / "report.md").write_text("\n".join(R))
-print(f"Done. Report and {len(list(plots.glob('*.png')))} plots are in {out.resolve()}")
+print(f"""DATASET VERIFICATION
+  rows {len(raw)}, columns {raw.shape[1]}, duplicates {n_dup}, unique {len(df)}
+  labeled {len(lab)}, unlabeled {len(unl)}
+  missing feature values {int(df[cols].isna().sum().sum())}
+  failed validity checks: {issues or "none"}
+
+INSIGHTS
+  default rate {rate:.1f}% ({len(yes)} of {len(lab)})
+{top_lines}
+  strongly skewed: {", ".join(skewed) or "none"}
+
+Report and {len(list(plots.glob("*.png")))} plots are in {out.resolve()}""")

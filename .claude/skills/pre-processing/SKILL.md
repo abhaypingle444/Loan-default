@@ -81,16 +81,8 @@ Expected output:
 ```text
 preprocessing_output/
     report.md
-    data/
-        train.csv
-        validation.csv
-        test.csv
-        unlabeled.csv
-        raw/            # same four files, untransformed, with source_row
-    models/
-        preprocessing_pipeline.joblib
-    metadata/
-        preprocessing_summary.json
+    pipeline.joblib
+    data/    # train, validation, test, unlabeled: untransformed, with source_row
 ```
 
 Create output directories automatically.
@@ -341,26 +333,8 @@ Fit scalers only on training data.
 
 ### Step 10: Feature Engineering
 
-Investigate meaningful additional features.
-
-Potential candidates:
-
-- Total debt = creddebt + othdebt.
-- Debt-to-income consistency check.
-- Employment-to-age ratio.
-- Credit debt-to-income ratio.
-- Other debt-to-income ratio.
-
-Requirements:
-
-- Validate the mathematical and business meaning of each feature.
-- Check for division by zero.
-- Avoid creating redundant features without justification.
-- Do not use the target variable to create features.
-- Do not introduce information unavailable at the time of a real loan decision.
-- Evaluate engineered features during model development.
-
-Do not automatically include every proposed feature.
+Handled by the `loan-default-feature-engineering` skill. Add a feature to the pipeline
+only if that skill shows it helps.
 
 ### Step 11: Class Imbalance Preparation
 

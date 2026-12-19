@@ -1,0 +1,10 @@
+# Runtime dependencies for the API. Versions match the training environment
+# so the pickled model loads exactly as trained.
+numpy==2.0.2
+pandas==2.3.3
+scipy==1.13.1
+scikit-learn==1.6.1
+joblib==1.5.3
+catboost==1.2.10
+fastapi==0.115.14
+uvicorn[standard]==0.32.1

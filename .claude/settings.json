@@ -1,0 +1,17 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/hooks/project_summary.py\"",
+            "timeout": 15,
+            "statusMessage": "Building project summary..."
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Loan Default Risk</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1d2330; --muted: #646b7a; --line: #e2e5ea;
+    --accent: #2f5bd3; --low: #1f8a4c; --high: #c2412d; --radius: 12px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #14161b; --card: #1d2027; --text: #e8eaef; --muted: #9aa1ae; --line: #2e323b;
+            --accent: #7c9cff; --low: #4cc27e; --high: #ff7a66; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--text); }
+  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  .grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; }
+  h2 { font-size: 16px; margin: 0 0 16px; }
+  form { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 16px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 13px; }
+  label span { font-weight: 400; color: var(--muted); font-size: 12px; }
+  input, select { font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px;
+                  background: var(--bg); color: var(--text); }
+  input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0; border-color: transparent; }
+  .full { grid-column: 1 / -1; }
+  .actions { display: flex; gap: 10px; }
+  button { font: inherit; font-weight: 600; padding: 10px 18px; border-radius: 8px; cursor: pointer;
+           border: 1px solid var(--accent); background: var(--accent); color: #fff; }
+  button.secondary { background: transparent; color: var(--accent); }
+  button:disabled { opacity: .6; cursor: wait; }
+  .result { min-height: 260px; display: flex; flex-direction: column; gap: 14px; }
+  .placeholder { color: var(--muted); }
+  .verdict { font-size: 22px; font-weight: 700; }
+  .verdict.low { color: var(--low); } .verdict.high { color: var(--high); }
+  .prob { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+  .bar { position: relative; height: 14px; border-radius: 7px; background: var(--line); overflow: visible; }
+  .fill { height: 100%; border-radius: 7px; transition: width .4s ease; }
+  .tick { position: absolute; top: -5px; width: 2px; height: 24px; background: var(--text); }
+  .scale { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; }
+  .error { color: var(--high); font-size: 14px; }
+  .note { color: var(--muted); font-size: 13px; margin-top: 20px; }
+  .meta { color: var(--muted); font-size: 13px; }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Loan Default Risk</h1>
+  <p class="sub">Enter an applicant's details to estimate the probability of default.</p>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Applicant</h2>
+      <form id="form" novalidate>
+        <label>Age <span>years, 18–100</span>
+          <input name="age" type="number" min="18" max="100" step="1" value="41" required></label>
+        <label>Education
+          <span>highest level completed</span>
+          <select name="ed" required>
+            <option value="1">Did not complete high school</option>
+            <option value="2">High school</option>
+            <option value="3" selected>Some college</option>
+            <option value="4">College degree</option>
+            <option value="5">Postgraduate</option>
+          </select></label>
+        <label>Years with employer <span>current job</span>
+          <input name="employ" type="number" min="0" max="70" step="1" value="17" required></label>
+        <label>Years at address <span>current home</span>
+          <input name="address" type="number" min="0" max="80" step="1" value="12" required></label>
+        <label>Household income <span>thousands per year</span>
+          <input name="income" type="number" min="1" step="0.1" value="176" required></label>
+        <label>Debt to income <span>percent</span>
+          <input name="debtinc" type="number" min="0" max="100" step="0.1" value="9.3" required></label>
+        <label>Credit card debt <span>thousands</span>
+          <input name="creddebt" type="number" min="0" step="0.01" value="11.36" required></label>
+        <label>Other debt <span>thousands</span>
+          <input name="othdebt" type="number" min="0" step="0.01" value="5.01" required></label>
+        <div class="actions full">
+          <button type="submit" id="submit">Estimate risk</button>
+          <button type="button" class="secondary" id="reset">Reset</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card result" id="result" aria-live="polite">
+      <h2>Result</h2>
+      <p class="placeholder" id="placeholder">The estimate will appear here.</p>
+    </section>
+  </div>
+
+  <p class="note">
+    For demonstration only. The model was trained on 595 historical records and should not be used
+    to make decisions about individual applicants.
+    <span class="meta" id="meta"></span>
+    API docs: <a href="/docs">/docs</a>
+  </p>
+</main>
+
+<script>
+const form = document.getElementById("form");
+const result = document.getElementById("result");
+const submit = document.getElementById("submit");
+const defaults = Object.fromEntries(new FormData(form));
+
+fetch("/api/model-info").then(r => r.ok ? r.json() : null).then(info => {
+  if (info) document.getElementById("meta").textContent =
+    `Model: ${info.model}, decision threshold ${(info.threshold * 100).toFixed(0)}%.`;
+}).catch(() => {});
+
+function render(html) { result.innerHTML = "<h2>Result</h2>" + html; }
+
+function show(p) {
+  const pct = (p.probability * 100).toFixed(1);
+  const cls = p.high_risk ? "high" : "low";
+  const color = p.high_risk ? "var(--high)" : "var(--low)";
+  render(`
+    <div class="verdict ${cls}">${p.label}</div>
+    <div><div class="prob">${pct}%</div><div class="meta">estimated probability of default</div></div>
+    <div class="bar" role="img" aria-label="${pct}% against threshold ${(p.threshold*100).toFixed(0)}%">
+      <div class="fill" style="width:${pct}%;background:${color}"></div>
+      <div class="tick" style="left:calc(${(p.threshold*100).toFixed(1)}% - 1px)"></div>
+    </div>
+    <div class="scale"><span>0%</span><span>threshold ${(p.threshold*100).toFixed(0)}%</span><span>100%</span></div>
+    <p class="meta">Applicants at or above the threshold are flagged as high risk.</p>`);
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function errorText(body) {
+  if (body && Array.isArray(body.detail))
+    return body.detail.map(d => esc((d.loc && d.loc.length > 1 ? d.loc[d.loc.length - 1] + ": " : "") +
+      d.msg.replace(/^Value error, /, ""))).join("<br>");
+  return esc((body && body.detail) || "Request failed.");
+}
+
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  const data = Object.fromEntries(new FormData(form));
+  for (const k in data) data[k] = Number(data[k]);
+  submit.disabled = true;
+  try {
+    const r = await fetch("/api/predict", {method: "POST",
+      headers: {"Content-Type": "application/json"}, body: JSON.stringify(data)});
+    const body = await r.json().catch(() => null);
+    if (r.ok) show(body); else render(`<p class="error">${errorText(body)}</p>`);
+  } catch (err) {
+    render(`<p class="error">Could not reach the server.</p>`);
+  } finally { submit.disabled = false; }
+});
+
+document.getElementById("reset").addEventListener("click", () => {
+  for (const [k, v] of Object.entries(defaults)) form.elements[k].value = v;
+  render(`<p class="placeholder">The estimate will appear here.</p>`);
+});
+</script>
+</body>
+</html>
