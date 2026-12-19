@@ -55,8 +55,9 @@ Never change `main` directly. Every change goes through a branch and a PR:
   the model into `.deploy/`, and `railway up .deploy` uploads only that.
 - `.claude/hooks/protect_dataset.py` (PreToolUse) blocks commands and file edits that
   would delete, move or overwrite the dataset. Never work around it.
-- `.claude/hooks/lint_python.py` (PostToolUse) runs `ruff check` on each edited
-  Python file. Fix what it reports in the lines you changed.
+- `.claude/hooks/lint_python.py` (PostToolUse) runs `ruff format` and
+  `ruff check` on each edited Python file. Re-read a file it reformatted, and fix
+  what it reports in the lines you changed.
 - `.claude/hooks/project_summary.py` runs on SessionStart and summarises progress
   from the stage reports. If you add a stage or change a report's format, update
   its `STAGES` list and extractors.

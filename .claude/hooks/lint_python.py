@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""PostToolUse hook: lint the Python file Claude just wrote or edited.
+"""PostToolUse hook: format and lint the Python file Claude just wrote or edited.
 
-Runs `ruff check` (rules in ruff.toml) on that one file and, if it finds
-problems, exits 2 so Claude sees them. It never rewrites files.
+Runs `ruff format` and then `ruff check` (rules in ruff.toml) on that one file.
+Formatting changes layout only. Lint problems are not auto-fixed: the hook exits
+2 so Claude sees them and fixes them.
 Standard library only; does nothing if ruff isn't installed.
 """
 
@@ -26,16 +27,22 @@ def main():
     if not ruff:
         print(json.dumps({"systemMessage": "Lint skipped: ruff not installed (pip install -r requirements-dev.txt)"}))
         return
-    result = subprocess.run(
-        [ruff, "check", "--force-exclude", "--output-format", "concise", str(path)],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=20,
-    )
-    if result.returncode:
-        print(f"Lint problems in {path.relative_to(ROOT)}:\n{result.stdout}{result.stderr}", file=sys.stderr)
+
+    def run(*args):
+        command = [ruff, *args, "--force-exclude", str(path)]
+        return subprocess.run(command, cwd=ROOT, capture_output=True, text=True, timeout=12)
+
+    name = path.relative_to(ROOT)
+    before = path.read_bytes()
+    formatted = run("format")  # fails on a syntax error, which the check below reports
+    reformatted = f"ruff reformatted {name}; read it again before editing." if path.read_bytes() != before else ""
+    result = run("check", "--output-format", "concise")
+    if result.returncode or formatted.returncode:
+        output = result.stdout + result.stderr + formatted.stderr
+        print(f"Lint problems in {name}:\n{output}{reformatted}", file=sys.stderr)
         sys.exit(2)
+    if reformatted:
+        print(json.dumps({"hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": reformatted}}))
 
 
 if __name__ == "__main__":

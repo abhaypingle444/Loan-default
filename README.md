@@ -39,7 +39,7 @@ bankloans.csv                     raw data (gitignored)
     model-comparison/             nested CV, model choice   -> model_output/
   hooks/project_summary.py        prints project status at session start
   hooks/protect_dataset.py        blocks Claude from deleting or changing the dataset
-  hooks/lint_python.py            lints Python files after Claude edits them
+  hooks/lint_python.py            formats and lints Python files after Claude edits them
   settings.json                   registers the hooks
 app/
   main.py                         FastAPI service

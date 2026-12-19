@@ -1,6 +1,7 @@
 """Tests for the dataset guard and lint hooks. Nothing here touches the real dataset."""
 
 import json
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -71,3 +72,31 @@ def test_blocking_exit_code_and_message():
     )
     assert result.returncode == 2
     assert "Blocked" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "source, code, expected",
+    [
+        ("x = {'a':1}\n", 0, 'x = {"a": 1}\n'),
+        ("import os\nx=1\n", 2, "import os\n\nx = 1\n"),  # formatted, unused import left for Claude
+        ("def broken(:\n", 2, "def broken(:\n"),
+    ],
+)
+def test_lint_hook_formats_and_reports(tmp_path, source, code, expected):
+    root = HOOKS.parents[1]
+    ruff = root / ".venv" / "bin" / "ruff"
+    if not (ruff.exists() or shutil.which("ruff")):
+        pytest.skip("ruff not installed")
+    hooks = tmp_path / ".claude" / "hooks"
+    hooks.mkdir(parents=True)
+    shutil.copy(HOOKS / "lint_python.py", hooks)
+    shutil.copy(root / "ruff.toml", tmp_path)
+    target = tmp_path / "sample.py"
+    target.write_text(source)
+    env = {"CLAUDE_PROJECT_DIR": str(tmp_path), "PATH": f"{ruff.parent}:/usr/bin:/bin"}
+    payload = json.dumps({"tool_input": {"file_path": str(target)}})
+    result = subprocess.run(
+        [sys.executable, str(hooks / "lint_python.py")], input=payload, env=env, capture_output=True, text=True
+    )
+    assert result.returncode == code
+    assert target.read_text() == expected
