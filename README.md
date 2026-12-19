@@ -60,8 +60,13 @@ All generated folders (`eda_output/`, `preprocessing_output/`, `model_output/`,
 | `/model-test-case [area]` | test-writer writes tests, then test-reviewer reviews them |
 | `/loan-review [scope]` | code quality and security reviewers, run in parallel |
 
-The agents are in `.claude/agents/`. `/ship-project-changes` needs the GitHub CLI:
-`brew install gh && gh auth login`.
+The agents are in `.claude/agents/`. `/ship-project-changes` needs the GitHub MCP
+server (or, as a fallback, the GitHub CLI, `gh`, logged in):
+
+```bash
+claude mcp add --transport http github https://api.githubcopilot.com/mcp/ \
+  -H "Authorization: Bearer <fine-grained token: Contents + Pull requests read/write>"
+```
 
 ## Setup
 

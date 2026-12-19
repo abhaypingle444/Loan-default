@@ -32,7 +32,8 @@ Never change `main` directly. Every change goes through a branch and a PR:
 2. Optional: `/model-test-case` (write and review tests), `/loan-review` (quality
    and security review).
 3. `/ship-project-changes`: push, open a PR, merge it, delete the branch on GitHub
-   and locally, and pull main. It needs the GitHub CLI (`gh`), logged in.
+   and locally, and pull main. It uses the GitHub MCP server (`mcp__github__*`) for
+   the PR steps, or the GitHub CLI (`gh`) if the server isn't connected.
 
 ## Architecture
 
