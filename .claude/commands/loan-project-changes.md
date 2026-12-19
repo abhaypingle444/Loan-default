@@ -1,5 +1,5 @@
 ---
-description: Start from the latest main, create a new branch, make the requested change there, test it and commit it on the branch
+description: Start from the latest main, create a new branch, make the requested change there, test it and commit it on the branch!
 argument-hint: "<what to change, e.g. drop age and ed from the model>"
 ---
 

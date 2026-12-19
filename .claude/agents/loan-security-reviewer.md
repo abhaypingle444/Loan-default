@@ -1,5 +1,6 @@
 ---
 name: loan-security-reviewer
+
 description: Reviews security and data privacy in the loan default project (FastAPI app, frontend, model loading, deploy setup, hooks, git hygiene) and reports findings without changing files. Use when asked for a security review, before deploying or making the app public, or after changing the API or deploy files.
 tools: Read, Grep, Glob, Bash
 ---
