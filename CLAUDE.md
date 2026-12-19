@@ -23,6 +23,17 @@ for the user-facing overview.
 scripts/build_deploy.sh && railway up .deploy                                  # deploy
 ```
 
+## Change workflow
+
+Never change `main` directly. Every change goes through a branch and a PR:
+
+1. `/loan-project-changes <change>`: pull the latest main, create a branch, make the
+   change, test it, and commit it on the branch.
+2. Optional: `/model-test-case` (write and review tests), `/loan-review` (quality
+   and security review).
+3. `/ship-project-changes`: push, open a PR, merge it, delete the branch on GitHub
+   and locally, and pull main. It needs the GitHub CLI (`gh`), logged in.
+
 ## Architecture
 
 - The pipeline lives in skills under `.claude/skills/<name>/` (a `SKILL.md` plus a
