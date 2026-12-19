@@ -1,0 +1,13 @@
+# environment
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# borrower data and anything generated from it
+*.csv
+eda_output/
+preprocessing_output/
+
+# local
+.DS_Store
+.claude/settings.local.json
