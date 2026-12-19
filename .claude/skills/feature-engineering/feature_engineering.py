@@ -1,4 +1,5 @@
 """Check whether candidate features help. Usage: feature_engineering.py [preprocessing_output]"""
+
 import sys
 import warnings
 from pathlib import Path
@@ -49,8 +50,12 @@ def score(name=None):
 
 
 base = score()
-lines = [f"Baseline ROC-AUC {base.mean():.4f} (std {base.std():.4f}), {len(train)} training rows", "",
-         "| feature | ROC-AUC | gain | folds improved | decision |", "|---|---|---|---|---|"]
+lines = [
+    f"Baseline ROC-AUC {base.mean():.4f} (std {base.std():.4f}), {len(train)} training rows",
+    "",
+    "| feature | ROC-AUC | gain | folds improved | decision |",
+    "|---|---|---|---|---|",
+]
 for name in CANDIDATES:
     s = score(name)
     gain, wins = (s - base).mean(), (s > base).mean()
@@ -59,5 +64,6 @@ for name in CANDIDATES:
 result = "\n".join(lines)
 (source / "feature_report.md").write_text(
     f"# Feature engineering check\n\n{result}\n\nKeep rule: gain >= {MIN_GAIN} and better in "
-    f">= {MIN_WIN_RATE:.0%} of folds. Picking from several candidates makes gains optimistic.\n")
+    f">= {MIN_WIN_RATE:.0%} of folds. Picking from several candidates makes gains optimistic.\n"
+)
 print(result)

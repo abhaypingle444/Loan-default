@@ -18,7 +18,8 @@ for the user-facing overview.
 .venv/bin/python .claude/skills/pre-processing/preprocess.py bankloans.csv     # preprocessing
 .venv/bin/python .claude/skills/feature-engineering/feature_engineering.py     # feature tests
 .venv/bin/python .claude/skills/model-comparison/compare_models.py             # models (slow, minutes)
-.venv/bin/python -m pytest tests -q                                            # API tests
+.venv/bin/python -m pytest tests -q                                            # API and hook tests
+.venv/bin/ruff check .                                                         # lint (rules in ruff.toml)
 .venv/bin/uvicorn app.main:app --reload                                        # local server :8000
 scripts/build_deploy.sh && railway up .deploy                                  # deploy
 ```
@@ -52,6 +53,11 @@ Never change `main` directly. Every change goes through a branch and a PR:
 - `app/static/index.html` is plain HTML/CSS/JS with no build step, served by FastAPI at `/`.
 - Deployment uses a staging folder: `scripts/build_deploy.sh` copies the app and
   the model into `.deploy/`, and `railway up .deploy` uploads only that.
+- `.claude/hooks/protect_dataset.py` (PreToolUse) blocks commands and file edits that
+  would delete, move or overwrite the dataset. Never work around it.
+- `.claude/hooks/lint_python.py` (PostToolUse) runs `ruff format` and
+  `ruff check` on each edited Python file. Re-read a file it reformatted, and fix
+  what it reports in the lines you changed.
 - `.claude/hooks/project_summary.py` runs on SessionStart and summarises progress
   from the stage reports. If you add a stage or change a report's format, update
   its `STAGES` list and extractors.

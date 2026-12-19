@@ -1,4 +1,5 @@
 """Preprocess the loan default dataset. Usage: preprocess.py [csv] [output_dir]"""
+
 import sys
 from pathlib import Path
 
@@ -25,20 +26,28 @@ def build_pipeline():
     No log transform and no added features: cross-validation on the training
     data showed that log1p lowered ROC-AUC and no candidate feature helped.
     """
-    return ColumnTransformer([
-        ("num", Pipeline([("impute", SimpleImputer(strategy="median")),
-                          ("scale", StandardScaler())]), NUMERIC),
-        ("cat", Pipeline([("impute", SimpleImputer(strategy="most_frequent")),
-                          ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False))]),
-         CATEGORICAL)])
+    return ColumnTransformer(
+        [
+            ("num", Pipeline([("impute", SimpleImputer(strategy="median")), ("scale", StandardScaler())]), NUMERIC),
+            (
+                "cat",
+                Pipeline(
+                    [
+                        ("impute", SimpleImputer(strategy="most_frequent")),
+                        ("onehot", OneHotEncoder(handle_unknown="ignore", sparse_output=False)),
+                    ]
+                ),
+                CATEGORICAL,
+            ),
+        ]
+    )
 
 
 def table(frame, digits=2):
     f = frame.reset_index()
     fmt = lambda v: f"{v:.{digits}f}" if isinstance(v, float) else str(v)
     lines = ["| " + " | ".join(map(str, f.columns)) + " |", "|" + "---|" * f.shape[1]]
-    lines += ["| " + " | ".join(fmt(v) for v in row) + " |"
-              for row in f.astype(object).itertuples(index=False)]
+    lines += ["| " + " | ".join(fmt(v) for v in row) + " |" for row in f.astype(object).itertuples(index=False)]
     return "\n".join(lines)
 
 
@@ -87,8 +96,7 @@ def main():
     pipeline.fit(train[FEATURES])
     onehot = pipeline.named_transformers_["cat"]["onehot"]
     names = NUMERIC + list(onehot.get_feature_names_out(CATEGORICAL))
-    data = {n: pd.DataFrame(pipeline.transform(s[FEATURES]), columns=names, index=s.index)
-            for n, s in raw_sets.items()}
+    data = {n: pd.DataFrame(pipeline.transform(s[FEATURES]), columns=names, index=s.index) for n, s in raw_sets.items()}
 
     # Only untransformed rows are saved; the pipeline reproduces the model inputs.
     # source_row is the 0-based data row in the input file. It is not a feature.
@@ -110,16 +118,21 @@ def main():
         "No row in two sets": sum(map(len, ids)) == len(set().union(*ids)),
         "No identical feature rows across sets": not keys.duplicated().any(),
         "Every unique record kept": len(keys) == len(df),
-        "Pipeline fitted on training rows only": bool(np.allclose(
-            pipeline.named_transformers_["num"]["scale"].mean_, train[NUMERIC].mean())),
+        "Pipeline fitted on training rows only": bool(
+            np.allclose(pipeline.named_transformers_["num"]["scale"].mean_, train[NUMERIC].mean())
+        ),
         "Unlabeled file has no target": "unlabeled" not in disk or TARGET not in disk["unlabeled"],
         "Reloaded pipeline gives same output": bool(np.allclose(reloaded.transform(test[FEATURES]), data["test"])),
     }
     passed = all(checks.values())
 
     # ---------- report ----------
-    counts = pd.DataFrame({"records": {n: len(s) for n, s in splits.items()},
-                           "default": {n: int(s[TARGET].sum()) for n, s in splits.items()}})
+    counts = pd.DataFrame(
+        {
+            "records": {n: len(s) for n, s in splits.items()},
+            "default": {n: int(s[TARGET].sum()) for n, s in splits.items()},
+        }
+    )
     counts["default %"] = counts["default"] / counts["records"] * 100
     q1, q3 = train[NUMERIC].quantile(0.25), train[NUMERIC].quantile(0.75)
     outside = (train[NUMERIC] < q1 - 1.5 * (q3 - q1)) | (train[NUMERIC] > q3 + 1.5 * (q3 - q1))

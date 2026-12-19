@@ -1,12 +1,21 @@
 """API tests. Run from the project root: .venv/bin/python -m pytest tests -q"""
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app.main import app, bundle
 
 client = TestClient(app)
-GOOD = {"age": 41, "ed": 3, "employ": 17, "address": 12, "income": 176,
-        "debtinc": 9.3, "creddebt": 11.36, "othdebt": 5.01}
+GOOD = {
+    "age": 41,
+    "ed": 3,
+    "employ": 17,
+    "address": 12,
+    "income": 176,
+    "debtinc": 9.3,
+    "creddebt": 11.36,
+    "othdebt": 5.01,
+}
 needs_model = pytest.mark.skipif(bundle is None, reason="model.joblib not built yet")
 
 
@@ -43,8 +52,9 @@ def test_batch():
     assert r.status_code == 200 and len(r.json()) == 2
 
 
-@pytest.mark.parametrize("change", [{"age": 10}, {"ed": 7}, {"debtinc": 150}, {"income": 0},
-                                    {"employ": 30}, {"address": 50}])
+@pytest.mark.parametrize(
+    "change", [{"age": 10}, {"ed": 7}, {"debtinc": 150}, {"income": 0}, {"employ": 30}, {"address": 50}]
+)
 def test_rejects_invalid(change):
     assert client.post("/api/predict", json={**GOOD, **change}).status_code == 422
 

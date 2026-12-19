@@ -1,8 +1,10 @@
 """EDA for the loan default dataset. Usage: eda.py [csv] [output_dir]"""
+
 import sys
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -19,11 +21,13 @@ NEW = "Not reviewed automatically"
 def table(frame, digits=3, index=True):
     """Markdown table without extra dependencies."""
     f = frame.reset_index() if index else frame
-    fmt = lambda v: f"{v:.{digits}g}" if isinstance(v, float) and abs(v) < 0.001 else (
-        f"{v:.{digits}f}" if isinstance(v, float) else str(v))
+    fmt = lambda v: (
+        f"{v:.{digits}g}"
+        if isinstance(v, float) and abs(v) < 0.001
+        else (f"{v:.{digits}f}" if isinstance(v, float) else str(v))
+    )
     lines = ["| " + " | ".join(map(str, f.columns)) + " |", "|" + "---|" * f.shape[1]]
-    lines += ["| " + " | ".join(fmt(v) for v in row) + " |"
-              for row in f.astype(object).itertuples(index=False)]
+    lines += ["| " + " | ".join(fmt(v) for v in row) + " |" for row in f.astype(object).itertuples(index=False)]
     return "\n".join(lines)
 
 
@@ -39,7 +43,7 @@ def grid(cols, draw, name, ncols=3):
     for ax, col in zip(axes.flat, cols):
         draw(ax, col)
         ax.set_title(col)
-    for ax in axes.flat[len(cols):]:
+    for ax in axes.flat[len(cols) :]:
         ax.remove()
     save(name)
 
@@ -74,13 +78,20 @@ plots.mkdir(parents=True, exist_ok=True)
 sns.set_theme(style="whitegrid")
 
 # ---------- overview and quality ----------
-overview = pd.DataFrame({
-    "dtype": raw.dtypes.astype(str),
-    "kind": ["target" if c == TARGET else "ordinal category" if c in CATEGORICAL
-             else "numeric" if c in NUMERIC else NEW for c in raw.columns],
-    "unique": df.nunique(), "missing (raw)": raw.isna().sum(),
-    "missing % (raw)": raw.isna().mean() * 100,
-    "missing (dedup)": df.isna().sum(), "missing % (dedup)": df.isna().mean() * 100})
+overview = pd.DataFrame(
+    {
+        "dtype": raw.dtypes.astype(str),
+        "kind": [
+            "target" if c == TARGET else "ordinal category" if c in CATEGORICAL else "numeric" if c in NUMERIC else NEW
+            for c in raw.columns
+        ],
+        "unique": df.nunique(),
+        "missing (raw)": raw.isna().sum(),
+        "missing % (raw)": raw.isna().mean() * 100,
+        "missing (dedup)": df.isna().sum(),
+        "missing % (dedup)": df.isna().mean() * 100,
+    }
+)
 
 cols = NUMERIC + CATEGORICAL
 debt_ratio = (df.creddebt + df.othdebt) / df.income.replace(0, np.nan) * 100
@@ -109,8 +120,7 @@ save("02_missing_values.png")
 # ---------- target ----------
 counts = lab[TARGET].value_counts().reindex([0, 1])
 fig, axes = plt.subplots(1, 2, figsize=(10, 4))
-for ax, vals, fmt, title in [(axes[0], counts, "%d", "Count"),
-                             (axes[1], counts / len(lab) * 100, "%.1f%%", "Percent")]:
+for ax, vals, fmt, title in [(axes[0], counts, "%d", "Count"), (axes[1], counts / len(lab) * 100, "%.1f%%", "Percent")]:
     bars = ax.bar(["0 (no default)", "1 (default)"], vals, color=["#4c72b0", "#c44e52"])
     ax.bar_label(bars, fmt=fmt)
     ax.set_title(f"{title} of {len(lab)} labeled records")
@@ -122,8 +132,11 @@ q1, q3 = d.quantile(0.25), d.quantile(0.75)
 iqr = q3 - q1
 desc = d.describe().T
 desc["iqr"], desc["skew"], desc["kurtosis"] = iqr, d.skew(), d.kurt()
-desc["shape"] = np.select([desc["skew"] > 1, desc["skew"] > 0.5, desc["skew"] < -0.5],
-                          ["strong right skew", "moderate right skew", "left skew"], "roughly symmetric")
+desc["shape"] = np.select(
+    [desc["skew"] > 1, desc["skew"] > 0.5, desc["skew"] < -0.5],
+    ["strong right skew", "moderate right skew", "left skew"],
+    "roughly symmetric",
+)
 
 grid(NUMERIC, lambda ax, c: sns.histplot(df[c], kde=True, ax=ax), "03_numeric_distributions.png")
 ed = df.ed.value_counts().sort_index()
@@ -142,14 +155,21 @@ for c in NUMERIC:
     a, b = yes[c], no[c]
     u, p = stats.mannwhitneyu(a, b, alternative="two-sided")
     pooled = np.sqrt(((len(a) - 1) * a.var() + (len(b) - 1) * b.var()) / (len(a) + len(b) - 2))
-    rows.append({"feature": c, "mean (0)": b.mean(), "mean (1)": a.mean(),
-                 "median (0)": b.median(), "median (1)": a.median(),
-                 "IQR (0)": b.quantile(.75) - b.quantile(.25),
-                 "IQR (1)": a.quantile(.75) - a.quantile(.25),
-                 "Cohen's d": (a.mean() - b.mean()) / pooled,
-                 "rank-biserial": 2 * u / (len(a) * len(b)) - 1,
-                 "Mann-Whitney p": p,
-                 "Welch p": stats.ttest_ind(a, b, equal_var=False).pvalue})
+    rows.append(
+        {
+            "feature": c,
+            "mean (0)": b.mean(),
+            "mean (1)": a.mean(),
+            "median (0)": b.median(),
+            "median (1)": a.median(),
+            "IQR (0)": b.quantile(0.75) - b.quantile(0.25),
+            "IQR (1)": a.quantile(0.75) - a.quantile(0.25),
+            "Cohen's d": (a.mean() - b.mean()) / pooled,
+            "rank-biserial": 2 * u / (len(a) * len(b)) - 1,
+            "Mann-Whitney p": p,
+            "Welch p": stats.ttest_ind(a, b, equal_var=False).pvalue,
+        }
+    )
 tests = pd.DataFrame(rows)
 # Holm correction for testing several features at once
 order = tests["Mann-Whitney p"].sort_values().index
@@ -160,8 +180,7 @@ tests = tests.sort_values("rank-biserial", key=abs, ascending=False).reset_index
 ct = pd.crosstab(lab.ed, lab[TARGET])
 chi2, chi_p, dof, expected = stats.chi2_contingency(ct)
 cramers_v = np.sqrt(chi2 / (ct.values.sum() * (min(ct.shape) - 1)))
-ed_rate = pd.DataFrame({"records": ct.sum(1), "defaults": ct[1],
-                        "default %": ct[1] / ct.sum(1) * 100})
+ed_rate = pd.DataFrame({"records": ct.sum(1), "defaults": ct[1], "default %": ct[1] / ct.sum(1) * 100})
 
 binned = {}
 for c in NUMERIC:
@@ -190,7 +209,7 @@ pearson = lab[corr_cols + [TARGET]].corr()
 spearman = lab[corr_cols + [TARGET]].corr(method="spearman")
 pairs = []
 for i, a in enumerate(corr_cols):
-    for b in corr_cols[i + 1:]:
+    for b in corr_cols[i + 1 :]:
         pairs.append({"pair": f"{a} / {b}", "Pearson": pearson.loc[a, b], "Spearman": spearman.loc[a, b]})
 pairs = pd.DataFrame(pairs).sort_values("Pearson", key=abs, ascending=False)
 strong = pairs[pairs[["Pearson", "Spearman"]].abs().max(axis=1) >= 0.5]
@@ -202,8 +221,14 @@ for ax, m, title in [(axes[0], pearson, "Pearson"), (axes[1], spearman, "Spearma
     sns.heatmap(m, annot=True, fmt=".2f", cmap="coolwarm", vmin=-1, vmax=1, ax=ax)
     ax.set_title(f"{title} (labeled records)")
 save("07_correlation_heatmap.png")
-scatter = [("income", "creddebt"), ("income", "othdebt"), ("debtinc", "creddebt"),
-           ("creddebt", "othdebt"), ("age", "employ"), ("employ", "income")]
+scatter = [
+    ("income", "creddebt"),
+    ("income", "othdebt"),
+    ("debtinc", "creddebt"),
+    ("creddebt", "othdebt"),
+    ("age", "employ"),
+    ("employ", "income"),
+]
 fig, axes = plt.subplots(2, 3, figsize=(15, 8))
 for ax, (a, b) in zip(axes.flat, scatter):
     sns.scatterplot(data=lab, x=a, y=b, hue=TARGET, s=14, alpha=0.6, ax=ax)
@@ -211,10 +236,21 @@ save("08_scatterplots.png")
 # ---------- outliers ----------
 low, high = q1 - 1.5 * iqr, q3 + 1.5 * iqr
 mask = (d < low) | (d > high)
-outliers = pd.DataFrame({"lower bound": low, "upper bound": high, "count": mask.sum(),
-                         "percent": mask.mean() * 100, "min": d.min(), "max": d.max()})
-outliers["assessment"] = np.where(outliers["min"] < 0, "check: negative values",
-                                  np.where(outliers["count"] > 0, "plausible values; verify at source", "none"))
+outliers = pd.DataFrame(
+    {
+        "lower bound": low,
+        "upper bound": high,
+        "count": mask.sum(),
+        "percent": mask.mean() * 100,
+        "min": d.min(),
+        "max": d.max(),
+    }
+)
+outliers["assessment"] = np.where(
+    outliers["min"] < 0,
+    "check: negative values",
+    np.where(outliers["count"] > 0, "plausible values; verify at source", "none"),
+)
 plt.figure(figsize=(9, 4))
 ax = sns.barplot(x=outliers.index, y=outliers.percent, color="#4c72b0")
 ax.bar_label(ax.containers[0], fmt="%.1f%%")
@@ -224,8 +260,13 @@ save("09_outlier_analysis.png")
 # ---------- labeled vs unlabeled ----------
 shift = pd.DataFrame()
 if len(unl):
-    shift = pd.DataFrame({"labeled mean": lab[cols].mean(), "unlabeled mean": unl[cols].mean(),
-                          "KS p": [stats.ks_2samp(lab[c], unl[c]).pvalue for c in cols]})
+    shift = pd.DataFrame(
+        {
+            "labeled mean": lab[cols].mean(),
+            "unlabeled mean": unl[cols].mean(),
+            "KS p": [stats.ks_2samp(lab[c], unl[c]).pvalue for c in cols],
+        }
+    )
 
 # ---------- report ----------
 top = tests.head(4)
@@ -234,10 +275,13 @@ skewed = list(desc.index[desc["skew"] > 1])
 issues = {k: v for k, v in checks.items() if v}
 top_lines = "\n".join(
     f"- `{r.feature}`: median {r['median (0)']:.2f} (no default) vs {r['median (1)']:.2f} (default), "
-    f"rank-biserial {r['rank-biserial']:.2f}" for _, r in top.iterrows())
+    f"rank-biserial {r['rank-biserial']:.2f}"
+    for _, r in top.iterrows()
+)
 strong_text = ", ".join(f"{r.pair} (r={r.Pearson:.2f})" for r in strong.itertuples()) or "none"
 
-R = [f"""# Loan Default EDA
+R = [
+    f"""# Loan Default EDA
 
 Source: `{path.name}`. Plots are in `plots/`. Univariate results use all {len(df)} unique records;
 target relationships use the {len(lab)} labeled records only.
@@ -265,8 +309,11 @@ Near-constant features (one value in over 95% of records): {", ".join(near_const
 Largest gap between `debtinc` and the recomputed ratio: {ratio_gap.max():.3f} points.
 Units of income and debt are not documented in the file and need confirmation.
 
-**Handling:** {"investigate these at source before modeling: " + "; ".join(issues) if issues
-               else "none of these checks flagged a record."}
+**Handling:** {
+        "investigate these at source before modeling: " + "; ".join(issues)
+        if issues
+        else "none of these checks flagged a record."
+    }
 
 ## 4. Missing Values and Duplicate Analysis (`02_missing_values.png`)
 
@@ -285,7 +332,7 @@ Imbalance is {len(no) / len(yes):.1f} to 1. Predicting "no default" for everyone
 The {len(unl)} unlabeled records are kept separate for possible scoring.
 The meaning of 0 as "did not default" is assumed and should be confirmed.
 """,
-     f"""## 6. Univariate Analysis (`03_numeric_distributions.png`, `04_categorical_distributions.png`, `05_boxplots.png`)
+    f"""## 6. Univariate Analysis (`03_numeric_distributions.png`, `04_categorical_distributions.png`, `05_boxplots.png`)
 
 {table(desc, 2)}
 
@@ -295,7 +342,7 @@ Education level (`ed`, {df.ed.nunique()} categories):
 
 Rare categories (under 5%): {rare or "none"}.
 """,
-     f"""## 7. Bivariate Analysis (`05_boxplots.png`, `06_default_comparison.png`)
+    f"""## 7. Bivariate Analysis (`05_boxplots.png`, `06_default_comparison.png`)
 
 {table(tests.set_index("feature"), 3)}
 
@@ -311,8 +358,8 @@ Smallest expected cell count: {expected.min():.2f}{" (below 5, so the test is un
 
 ### Default rate by feature range (quintiles; overall {rate:.1f}%)
 """,
-     "\n\n".join(table(t, 1) for t in binned.values()),
-     f"""
+    "\n\n".join(table(t, 1) for t in binned.values()),
+    f"""
 ## 8. Multivariate Analysis (`08_scatterplots.png`)
 
 {table(pairs.head(10), 2, index=False)}
@@ -355,7 +402,7 @@ Nothing was deleted, capped or transformed.
   production credit model without legal, regulatory and fairness review. Where samples allow, compare
   error rates and outcomes across groups.
 """,
-     f"""### Labeled vs unlabeled records
+    f"""### Labeled vs unlabeled records
 
 {table(shift, 3) if len(shift) else "No unlabeled records."}
 
@@ -369,7 +416,8 @@ A small KS p-value means the unlabeled records differ from the training data.
 4. Start with logistic regression, then compare a tree-based model.
 5. Evaluate ROC-AUC, PR-AUC, recall, precision and calibration; choose the threshold from business costs.
 6. Run fairness diagnostics before any real-world use.
-"""]
+""",
+]
 (out / "report.md").write_text("\n".join(R))
 print(f"""DATASET VERIFICATION
   rows {len(raw)}, columns {raw.shape[1]}, duplicates {n_dup}, unique {len(df)}
